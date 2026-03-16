@@ -11,13 +11,41 @@ class Package:
         self.human_readable_size = human_readable_size
         self.version  = version
         self.info = info
+        self.numerical_size = 0
 
     def estimate_true_size(self):
         """
         Estimates a numerical value for the size
         based on the human_readable_size string.
         """
-        pass
+        if not self.human_readable_size:
+            self.numerical_size = 0
+            return
+        size_and_unit = self.human_readable_size.split(" ")
+        size = float(size_and_unit[0])   
+        unit = size_and_unit[1].lower()
+        if unit == "b":
+            size = int(size)
+        elif unit == "kib":
+            size = int(size * 1024)
+        elif unit == "mib":
+            size = int(size * 1024 * 1024)
+        elif unit == "gib":
+            size = int(size * 1024 * 1024 * 1024)
+        elif unit == "tib":
+            size = int(size * 1024 * 1024 * 1024 * 1024)
+        else:
+            # Yes, the highest unit it handles is petabytes.
+            size = int(size * 1024 * 1024 * 1024 * 1024 * 1024)        
+        self.numerical_size = size
+
+    def __repr__(self):
+        output = "Package: " + self.name
+        if self.version:
+            output += f" v{self.version}"
+        if self.human_readable_size:
+            output += f" | Size: {self.human_readable_size}"
+        return output
 
     def __str__(self):
         output = self.name
@@ -29,6 +57,11 @@ class Package:
             output += f"\n\tInfo: {self.info}"
         output += "\n"
         return output
+
+    def __lt__(self, second_package):
+        if self.numerical_size < second_package.numerical_size:
+            return True
+        return False
 
 def fetch_packages(all_packages=False) -> List[Package]:
     """
@@ -62,6 +95,7 @@ def fetch_packages(all_packages=False) -> List[Package]:
                 previous_package.version = val
             elif key == "installedsize":
                 previous_package.human_readable_size = original_line.split(":")[-1].strip(" ")
+                previous_package.estimate_true_size()
             elif key == "description":
                 previous_package.info = original_line.split(":")[-1].strip(" ")
     
